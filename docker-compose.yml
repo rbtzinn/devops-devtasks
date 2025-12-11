@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    container_name: devtasks_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: devtasks
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - devops-net
+
+  backend:
+    build: ./backend
+    container_name: devtasks_backend
+    restart: always
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - db
+    ports:
+      - "3000:3000"
+    networks:
+      - devops-net
+
+  frontend:
+    build: ./frontend
+    container_name: devtasks_frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    networks:
+      - devops-net
+
+networks:
+  devops-net:
+    driver: bridge
+
+volumes:
+  db-data:

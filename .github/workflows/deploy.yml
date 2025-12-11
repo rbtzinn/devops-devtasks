@@ -1,0 +1,34 @@
+name: CI/CD - DevTasks
+
+on:
+  push:
+    branches:
+      - master
+      - staging
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: |
+            ${{ secrets.EC2_SSH_KEY }}
+
+      - name: Copiar arquivos para EC2 (rsync)
+        run: |
+          rsync -az --delete             -e "ssh -o StrictHostKeyChecking=no"             ./ ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:~/devops_project
+
+      - name: Deploy na EC2
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
+          cd ~/devops_project
+          docker compose pull || true
+          docker compose down || true
+          docker compose up -d --build
+          EOF
